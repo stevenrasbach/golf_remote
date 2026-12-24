@@ -11,6 +11,10 @@ Control PurePlay from your phone: mulligan, aim, club, tee position, flyover, he
 3. If Windows Firewall asks, allow **private networks** so your phone can connect.
 4. Scan the QR code with your phone, on the same Wi-Fi. There's no phone app to install.
 
+<img src="connect.jpg" width="600" alt="The Golf Remote page on a simulator screen, showing a QR code, an address to type and a 4-digit code">
+
+*Example only: your screen will show your own QR code, address and 4-digit code.*
+
 On an iPhone, use Share, then **Add to Home Screen** to run it full screen.
 
 ## Use
