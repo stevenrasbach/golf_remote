@@ -34,7 +34,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from urllib.request import ProxyHandler, Request, build_opener
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 PORT = 8765
 # PurePlay's window title or program name must contain this (case and spaces ignored).
 WINDOW_MATCH = "pureplay"
@@ -331,7 +331,7 @@ main{display:flex;flex-wrap:wrap;gap:4vw;align-items:center;justify-content:cent
 h1{font-size:44px;margin:0 0 26px;line-height:1.1}p{font-size:21px;color:var(--soft);margin:0 0 6px}
 b{display:block;font-size:34px;margin-bottom:24px}b:last-child{margin:0;color:var(--brass);font-size:52px;letter-spacing:.12em}
 #tools{position:fixed;right:28px;bottom:28px;display:flex;gap:12px}#tools button{padding:14px 24px}
-#update{position:fixed;left:28px;bottom:28px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 300px);padding:6px 20px;border-radius:15px;min-height:52px}
+#update{position:fixed;left:28px;bottom:28px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 300px);padding:6px 20px;border-radius:15px;line-height:1.35;min-height:52px}
 #update button{padding:11px 18px;margin-right:-12px;background:rgba(255,249,234,.14);white-space:nowrap}#update button:disabled{opacity:.6}#update a{color:var(--brass)}#update [hidden],#tools[hidden]{display:none}
 #off{font-size:30px;padding:30px 20px;line-height:1.4}
 </style></head><body><main class="glass"><div class="qr">__QR__</div><div><h1>Scan to connect<br>your phone</h1>
@@ -343,15 +343,15 @@ const ask=async path=>{const r=await fetch(path,{method:"POST",headers:{"X-Key":
 const say=(text,url,label)=>{note.textContent=text;if(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=label;note.append(" ",a)}};
 check.onclick=async()=>{check.disabled=true;let j;try{
 if(!found){note.textContent="Checking…";j=await ask("/update/check");
-if(!j.ok)say(j.error,j.page,"Open the download page");
+if(!j.ok)say(j.error,j.page,"Download page");
 else if(!j.newer){say("You have the latest version, __VERSION__.")}
 else{say("Version "+j.version+" is available.",j.page,"What's new");if(j.can_install){found=j;check.textContent="Update now"}else check.hidden=true}}
 else{note.textContent="Downloading version "+found.version+"…";j=await ask("/update/install");
-if(!j.ok){say(j.error,found.page,"Open the download page");found=null;check.textContent="Try again"}
+if(!j.ok){say(j.error,found.page,"Download page");found=null;check.textContent="Try again"}
 else{check.hidden=true;document.getElementById("tools").hidden=true;note.textContent="Installing version "+found.version+". Golf Remote will be back in a moment.";
 const end=Date.now()+90000;while(Date.now()<end){await new Promise(r=>setTimeout(r,1000));
 try{const t=await(await fetch("/connect",{cache:"no-store"})).text();if(t.includes("Version "+found.version+"<"))return location.reload()}catch(e){}}
-say("The update is taking longer than expected. Try opening Golf Remote again.",found.page,"Open the download page")}}
+say("The update is taking longer than expected. Try opening Golf Remote again.",found.page,"Download page")}}
 }catch(e){note.textContent="Golf Remote isn't answering. Open it again, then refresh this page."}check.disabled=false};
 document.getElementById("stop").onclick=async e=>{e.target.disabled=true;
 try{const r=await fetch("/quit",{method:"POST",headers:{"X-Key":"__KEY__"},body:"{}"});if(!r.ok)throw 0;document.getElementById("tools").remove();document.getElementById("update").remove();
@@ -531,22 +531,80 @@ def version_number(text):
 
 
 def fetch(url):
-    request = Request(url, headers={"User-Agent": f"Golf-Remote/{VERSION}"})
-    return build_opener().open(request, timeout=20)
+    """Yield a web address's contents in pieces."""
+    if sys.platform != "win32":
+        with build_opener().open(url, timeout=20) as res:
+            while chunk := res.read(65536):
+                yield chunk
+        return
+    # Windows' own web client, not Python's: it can fetch a missing security
+    # certificate, and it follows this PC's proxy and antivirus settings.
+    from ctypes import wintypes as t
+    http = ctypes.WinDLL("winhttp", use_last_error=True)
+    ptr, text, num = ctypes.c_void_p, t.LPCWSTR, t.DWORD
+    for name, result, args in (
+            ("Open", ptr, [text, num, text, text, num]),
+            ("SetTimeouts", t.BOOL, [ptr] + [ctypes.c_int] * 4),
+            ("Connect", ptr, [ptr, text, t.WORD, num]),
+            ("OpenRequest", ptr, [ptr, text, text, text, text, ptr, num]),
+            ("SendRequest", t.BOOL, [ptr, text, num, ptr, num, num, ctypes.c_size_t]),
+            ("ReceiveResponse", t.BOOL, [ptr, ptr]),
+            ("QueryHeaders", t.BOOL, [ptr, num, text, ptr, ptr, ptr]),
+            ("ReadData", t.BOOL, [ptr, ptr, num, ptr]),
+            ("CloseHandle", t.BOOL, [ptr])):
+        function = getattr(http, "WinHttp" + name)
+        function.restype, function.argtypes = result, args
+
+    def need(result):
+        if not result:
+            raise UpdateError(f"error {ctypes.get_last_error()}")
+        return result
+
+    place = urlparse(url)
+    secure = place.scheme == "https"
+    handles = []
+    try:
+        handles.append(need(http.WinHttpOpen(f"Golf-Remote/{VERSION}", 4, None, None, 0)))
+        need(http.WinHttpSetTimeouts(handles[0], 15000, 15000, 20000, 20000))
+        handles.append(need(http.WinHttpConnect(
+            handles[0], place.hostname, place.port or (443 if secure else 80), 0)))
+        path = place.path + ("?" + place.query if place.query else "")
+        request = need(http.WinHttpOpenRequest(
+            handles[1], "GET", path, None, None, None, 0x00800000 if secure else 0))
+        handles.append(request)
+        need(http.WinHttpSendRequest(request, None, 0, None, 0, 0, 0))
+        need(http.WinHttpReceiveResponse(request, None))
+        status, size = num(), num(4)
+        need(http.WinHttpQueryHeaders(request, 0x20000013, None, ctypes.byref(status),
+                                      ctypes.byref(size), None))
+        if status.value in (403, 429):
+            raise UpdateError("GitHub is limiting requests from this network. "
+                              "Try again in an hour")
+        if status.value != 200:
+            raise UpdateError(f"GitHub answered {status.value}")
+        piece, got = ctypes.create_string_buffer(65536), num()
+        while True:
+            need(http.WinHttpReadData(request, piece, 65536, ctypes.byref(got)))
+            if not got.value:
+                return
+            yield piece.raw[:got.value]
+    finally:
+        for handle in reversed(handles):
+            http.WinHttpCloseHandle(handle)
 
 
 def check_for_update():
     with UPDATE_LOCK:
         latest.clear()
         try:
-            with fetch(RELEASE_API) as res:
-                info = json.loads(res.read(2_000_000))
+            info = json.loads(b"".join(fetch(RELEASE_API)))
             number = version_number(info["tag_name"])
             if number is None:
                 raise ValueError("unexpected version name")
-        except (OSError, ValueError, KeyError, TypeError, HTTPException):
+        except (UpdateError, OSError, ValueError, KeyError, TypeError, HTTPException) as err:
+            reason = str(err) if isinstance(err, UpdateError) else type(err).__name__
             return {"ok": False, "page": RELEASE_PAGE,
-                    "error": "Couldn't check for updates. Is this PC online?"}
+                    "error": f"Couldn't check for updates ({reason})."}
         version = ".".join(map(str, number))
         for asset in info.get("assets") or []:
             digest = re.fullmatch(r"sha256:([0-9a-f]{64})", asset.get("digest") or "")
@@ -570,15 +628,15 @@ def install_update():
         folder.mkdir(exist_ok=True)
         target = folder / INSTALLER
         digest, size = hashlib.sha256(), 0
-        with fetch(latest["url"]) as res, open(target, "wb") as out:
-            while chunk := res.read(65536):
+        with open(target, "wb") as out:
+            for chunk in fetch(latest["url"]):
                 size += len(chunk)
                 if size > 200_000_000:
-                    raise UpdateError("The download was too large, so it was not installed.")
+                    raise UpdateError("the file was too large")
                 digest.update(chunk)
                 out.write(chunk)
         if digest.hexdigest() != latest["sha256"]:
-            raise UpdateError("The download didn't match GitHub's copy, so it was not installed.")
+            raise UpdateError("the file didn't match GitHub's copy")
         # Start the installer without this app's own packaging settings.
         env = {k: v for k, v in os.environ.items() if not k.startswith(("_PYI", "_MEI"))}
         env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
@@ -588,7 +646,7 @@ def install_update():
         return {"ok": True}
     except UpdateError as err:
         shutil.rmtree(app_folder() / "update", ignore_errors=True)
-        return {"ok": False, "error": str(err)}
+        return {"ok": False, "error": f"The update wasn't installed ({err})."}
     except (OSError, HTTPException):
         shutil.rmtree(app_folder() / "update", ignore_errors=True)
         return {"ok": False, "error": "The update couldn't be downloaded or started."}

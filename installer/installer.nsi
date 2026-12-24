@@ -5,7 +5,7 @@ ManifestDPIAware true
 !include FileFunc.nsh
 !include LogicLib.nsh
 !define APP "Golf Remote"
-!define VERSION "1.1.0"
+!define VERSION "1.1.1"
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
 Name "${APP}"
