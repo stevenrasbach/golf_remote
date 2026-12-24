@@ -88,6 +88,10 @@ It's one Python file with no dependencies (Python 3.8 or later, Windows):
 
 To build the installer, install Python 3 and [NSIS 3](https://nsis.sourceforge.io), then run `installer\build.bat`.
 
+## License
+
+Free to use, change and share under the [MIT License](LICENSE).
+
 ---
 
 An unofficial fan project, not affiliated with or endorsed by PurePlay.
