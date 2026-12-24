@@ -1,0 +1,7 @@
+build/
+dist/
+__pycache__/
+*.spec
+
+# Your private phone link: never share it
+golf_remote_key.txt
