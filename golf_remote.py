@@ -14,10 +14,13 @@ Options:  --console      stay in this window (Ctrl+C stops it)
 """
 import base64
 import ctypes
+import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
+import shutil
 import socket
 import socketserver
 import subprocess
@@ -25,11 +28,13 @@ import sys
 import threading
 import time
 import webbrowser
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from urllib.request import ProxyHandler, Request, build_opener
 
+VERSION = "1.1.0"
 PORT = 8765
 # PurePlay's window title or program name must contain this (case and spaces ignored).
 WINDOW_MATCH = "pureplay"
@@ -325,12 +330,31 @@ main{display:flex;flex-wrap:wrap;gap:4vw;align-items:center;justify-content:cent
 .qr{background:#fff;border-radius:24px;padding:6px;width:min(54vh,80vw)}.qr svg{width:100%;height:auto}
 h1{font-size:44px;margin:0 0 26px;line-height:1.1}p{font-size:21px;color:var(--soft);margin:0 0 6px}
 b{display:block;font-size:34px;margin-bottom:24px}b:last-child{margin:0;color:var(--brass);font-size:52px;letter-spacing:.12em}
-#tools{position:fixed;right:28px;bottom:28px;display:flex;gap:12px}#tools button{padding:14px 24px}#off{font-size:30px;padding:30px 20px;line-height:1.4}
+#tools{position:fixed;right:28px;bottom:28px;display:flex;gap:12px}#tools button{padding:14px 24px}
+#update{position:fixed;left:28px;bottom:28px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 300px);padding:6px 20px;border-radius:15px;min-height:52px}
+#update button{padding:11px 18px;margin-right:-12px;background:rgba(255,249,234,.14);white-space:nowrap}#update button:disabled{opacity:.6}#update a{color:var(--brass)}#update [hidden],#tools[hidden]{display:none}
+#off{font-size:30px;padding:30px 20px;line-height:1.4}
 </style></head><body><main class="glass"><div class="qr">__QR__</div><div><h1>Scan to connect<br>your phone</h1>
 <p>Or type this address</p><b>__ADDR__</b><p>and enter this code</p><b>__CODE__</b></div></main>
+<div id="update" class="glass"><span id="note" role="status">Version __VERSION__</span><button id="check">Check for updates</button></div>
 <div id="tools"><button id="stop" class="glass">Stop Golf Remote</button></div><script>
+const note=document.getElementById("note"),check=document.getElementById("check");let found=null;
+const ask=async path=>{const r=await fetch(path,{method:"POST",headers:{"X-Key":"__KEY__"},body:"{}"});return r.json()};
+const say=(text,url,label)=>{note.textContent=text;if(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=label;note.append(" ",a)}};
+check.onclick=async()=>{check.disabled=true;let j;try{
+if(!found){note.textContent="Checking…";j=await ask("/update/check");
+if(!j.ok)say(j.error,j.page,"Open the download page");
+else if(!j.newer){say("You have the latest version, __VERSION__.")}
+else{say("Version "+j.version+" is available.",j.page,"What's new");if(j.can_install){found=j;check.textContent="Update now"}else check.hidden=true}}
+else{note.textContent="Downloading version "+found.version+"…";j=await ask("/update/install");
+if(!j.ok){say(j.error,found.page,"Open the download page");found=null;check.textContent="Try again"}
+else{check.hidden=true;document.getElementById("tools").hidden=true;note.textContent="Installing version "+found.version+". Golf Remote will be back in a moment.";
+const end=Date.now()+90000;while(Date.now()<end){await new Promise(r=>setTimeout(r,1000));
+try{const t=await(await fetch("/connect",{cache:"no-store"})).text();if(t.includes("Version "+found.version+"<"))return location.reload()}catch(e){}}
+say("The update is taking longer than expected. Try opening Golf Remote again.",found.page,"Open the download page")}}
+}catch(e){note.textContent="Golf Remote isn't answering. Open it again, then refresh this page."}check.disabled=false};
 document.getElementById("stop").onclick=async e=>{e.target.disabled=true;
-try{const r=await fetch("/quit",{method:"POST",headers:{"X-Key":"__KEY__"},body:"{}"});if(!r.ok)throw 0;document.getElementById("tools").remove();
+try{const r=await fetch("/quit",{method:"POST",headers:{"X-Key":"__KEY__"},body:"{}"});if(!r.ok)throw 0;document.getElementById("tools").remove();document.getElementById("update").remove();
 window.close();setTimeout(()=>{ // still here: this browser won't let a page close its own tab
 document.querySelector("main").innerHTML='<div id="off">Golf Remote is stopped.<br>You can close this tab.</div>'},300)}
 catch(x){e.target.disabled=false;e.target.textContent="Couldn't stop. Refresh this page."}}
@@ -445,11 +469,16 @@ def qr_svg(rows):
             f'aria-label="QR code"><path fill="#0a271c" d="{path}"/></svg>')
 
 
+def app_folder():
+    folder = Path(os.environ["LOCALAPPDATA"]) / "Golf Remote"
+    folder.mkdir(exist_ok=True)
+    return folder
+
+
 def load_key():
     path = Path(__file__).with_name("golf_remote_key.txt")
     if APP:  # the app keeps its key in this Windows user's own settings folder
-        path = Path(os.environ["LOCALAPPDATA"]) / "Golf Remote" / "key.txt"
-        path.parent.mkdir(exist_ok=True)
+        path = app_folder() / "key.txt"
     if path.exists() and path.read_text().strip():
         return path.read_text().strip()
     key = secrets.token_urlsafe(9)
@@ -483,6 +512,98 @@ def check_code(code):
     return None
 
 
+# ---- Updates: GitHub is contacted only when someone clicks the button ----
+RELEASE_API = "https://api.github.com/repos/stevenrasbach/golf_remote/releases/latest"
+RELEASE_PAGE = "https://github.com/stevenrasbach/golf_remote/releases/latest"
+DOWNLOADS = "https://github.com/stevenrasbach/golf_remote/releases/download/"
+INSTALLER = "Golf-Remote-Setup.exe"
+UPDATE_LOCK = threading.Lock()
+latest = {}  # what the last check found
+
+
+class UpdateError(Exception):
+    pass
+
+
+def version_number(text):
+    match = re.fullmatch(r"v?(\d+)\.(\d+)(?:\.(\d+))?", text.strip())
+    return tuple(int(n or 0) for n in match.groups()) if match else None
+
+
+def fetch(url):
+    request = Request(url, headers={"User-Agent": f"Golf-Remote/{VERSION}"})
+    return build_opener().open(request, timeout=20)
+
+
+def check_for_update():
+    with UPDATE_LOCK:
+        latest.clear()
+        try:
+            with fetch(RELEASE_API) as res:
+                info = json.loads(res.read(2_000_000))
+            number = version_number(info["tag_name"])
+            if number is None:
+                raise ValueError("unexpected version name")
+        except (OSError, ValueError, KeyError, TypeError, HTTPException):
+            return {"ok": False, "page": RELEASE_PAGE,
+                    "error": "Couldn't check for updates. Is this PC online?"}
+        version = ".".join(map(str, number))
+        for asset in info.get("assets") or []:
+            digest = re.fullmatch(r"sha256:([0-9a-f]{64})", asset.get("digest") or "")
+            if (asset.get("name") == INSTALLER and digest
+                    and str(asset.get("browser_download_url")).startswith(DOWNLOADS)):
+                latest.update(url=asset["browser_download_url"], sha256=digest[1])
+        newer = number > version_number(VERSION)
+        latest["newer"] = newer
+        return {"ok": True, "version": version, "newer": newer, "page": RELEASE_PAGE,
+                "can_install": newer and APP and "url" in latest}
+
+
+def install_update():
+    """Download the installer, check it against GitHub's fingerprint, run it."""
+    if not UPDATE_LOCK.acquire(blocking=False):
+        return {"ok": False, "error": "An update is already in progress."}
+    try:
+        if not (APP and latest.get("newer") and "url" in latest):
+            return {"ok": False, "error": "Check for updates first."}
+        folder = app_folder() / "update"
+        folder.mkdir(exist_ok=True)
+        target = folder / INSTALLER
+        digest, size = hashlib.sha256(), 0
+        with fetch(latest["url"]) as res, open(target, "wb") as out:
+            while chunk := res.read(65536):
+                size += len(chunk)
+                if size > 200_000_000:
+                    raise UpdateError("The download was too large, so it was not installed.")
+                digest.update(chunk)
+                out.write(chunk)
+        if digest.hexdigest() != latest["sha256"]:
+            raise UpdateError("The download didn't match GitHub's copy, so it was not installed.")
+        # Start the installer without this app's own packaging settings.
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("_PYI", "_MEI"))}
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        ctypes.windll.kernel32.SetDllDirectoryW(None)
+        subprocess.Popen([str(target), "/S", "/REOPEN"], cwd=str(folder), env=env)
+        latest.clear()
+        return {"ok": True}
+    except UpdateError as err:
+        shutil.rmtree(app_folder() / "update", ignore_errors=True)
+        return {"ok": False, "error": str(err)}
+    except (OSError, HTTPException):
+        shutil.rmtree(app_folder() / "update", ignore_errors=True)
+        return {"ok": False, "error": "The update couldn't be downloaded or started."}
+    finally:
+        UPDATE_LOCK.release()
+
+
+def clean_up_update():
+    """Remove a finished update's installer once it has had time to close."""
+    time.sleep(20)
+    if UPDATE_LOCK.acquire(blocking=False):
+        shutil.rmtree(app_folder() / "update", ignore_errors=True)
+        UPDATE_LOCK.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
 
@@ -512,7 +633,8 @@ class Handler(BaseHTTPRequestHandler):
                     or self.headers.get("Host") != f"127.0.0.1:{PORT}"):
                 return self.reply(403, "Open this on the sim PC.", "text/plain")
             addr = f"{lan_ip()}:{PORT}"
-            return self.reply(200, fill(CONNECT, ADDR=addr, CODE=CODE, KEY=KEY, QR=qr_svg(
+            return self.reply(200, fill(CONNECT, ADDR=addr, CODE=CODE, KEY=KEY,
+                VERSION=VERSION, QR=qr_svg(
                 make_qr(f"http://{addr}/?k={KEY}"))), html)
         if url.path != "/":
             return self.reply(404, "Not found", "text/plain")
@@ -529,11 +651,16 @@ class Handler(BaseHTTPRequestHandler):
                 error = check_code(body["code"])
                 return self.reply(200, {"ok": False, "error": error} if error
                                   else {"ok": True, "key": KEY})
-            if self.path not in ("/press", "/quit") or not self.allowed(self.headers.get("X-Key")):
+            if (self.path not in ("/press", "/quit", "/update/check", "/update/install")
+                    or not self.allowed(self.headers.get("X-Key"))):
                 return self.reply(403, {"ok": False, "error": "Scan the QR code again"})
-            if self.path == "/quit":
+            if self.path != "/press":
                 if self.client_address[0] != "127.0.0.1":
                     return self.reply(403, {"ok": False, "error": "Sim PC only"})
+                if self.path == "/update/check":
+                    return self.reply(200, check_for_update())
+                if self.path == "/update/install":
+                    return self.reply(200, install_update())
                 self.reply(200, {"ok": True})
                 return threading.Thread(target=self.server.shutdown).start()
             action = body["action"]
@@ -7549,6 +7676,8 @@ def main():
     if quit_only:
         return
     show = "--no-browser" not in sys.argv
+    if APP:
+        threading.Thread(target=clean_up_update, daemon=True).start()
     if APP or "--console" in sys.argv:
         if show:
             threading.Thread(target=open_page, daemon=True).start()

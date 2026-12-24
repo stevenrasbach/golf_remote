@@ -55,6 +55,14 @@ To keep it handy on your phone like an app:
 
 If the saved page stops working one day, scan the QR code again.
 
+### Getting updates
+
+1. On your PC, open **Golf Remote** so the QR code page shows.
+2. Click **Check for updates** in the bottom left corner.
+3. If there's a new version, click **Update now**. Golf Remote closes, updates and comes back by itself. Your phone stays connected to the same link.
+
+**Don't see that button?** You have version 1.0.0, the first one. Follow Part 1 again to download and install the new version over it. After that, you can update with the button.
+
 ### To remove it
 
 On your PC, open **Settings**, then **Apps**, then **Installed apps** (**Apps & features** on Windows 10). Find **Golf Remote** and choose **Uninstall**.
@@ -78,7 +86,7 @@ On your PC, open **Settings**, then **Apps**, then **Installed apps** (**Apps & 
 
 ## Privacy
 
-Golf Remote works only on your own network and sends nothing to the internet. Each installation makes its own private phone link, so don't share your QR code.
+Golf Remote works on your own network. It uses the internet only when you click **Check for updates**, and then only to contact GitHub, where this program is kept. Each installation makes its own private phone link, so don't share your QR code.
 
 ## For programmers: run or build from source
 

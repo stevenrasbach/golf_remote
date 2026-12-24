@@ -2,8 +2,10 @@
 Unicode true
 ManifestDPIAware true
 !include MUI2.nsh
+!include FileFunc.nsh
+!include LogicLib.nsh
 !define APP "Golf Remote"
-!define VERSION "1.0.0"
+!define VERSION "1.1.0"
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
 Name "${APP}"
@@ -55,7 +57,17 @@ FunctionEnd
 
 Section
   !insertmacro StopApp
-  Sleep 500
+  ; Wait for the old copy to finish closing, so its files can be replaced.
+  StrCpy $1 0
+  ${DoWhile} ${FileExists} "$INSTDIR\${APP}.exe"
+    Delete "$INSTDIR\${APP}.exe"
+    IntOp $1 $1 + 1
+    ${If} $1 > 60
+      MessageBox MB_ICONEXCLAMATION "${APP} is still running. Stop it, then run this setup again." /SD IDOK
+      Abort
+    ${EndIf}
+    Sleep 250
+  ${Loop}
   RMDir /r "$INSTDIR\_internal"
   SetOutPath "$INSTDIR"
   File /r "..\dist\${APP}\*.*"
@@ -73,6 +85,16 @@ Section
   WriteRegDWORD HKCU "${UNINST}" "EstimatedSize" $0
 SectionEnd
 
+; "Update now" in the app runs this setup with /S /REOPEN.
+Function .onInstSuccess
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/REOPEN" $1
+  ${IfNot} ${Errors}
+    Exec '"$INSTDIR\${APP}.exe" --no-browser'
+  ${EndIf}
+FunctionEnd
+
 Section Uninstall
   !insertmacro StopApp
   Sleep 500
@@ -83,6 +105,7 @@ Section Uninstall
   Delete "$SMPROGRAMS\${APP}.lnk"
   Delete "$DESKTOP\${APP}.lnk"
   Delete "$LOCALAPPDATA\${APP}\key.txt"   ; the saved phone link
+  RMDir /r "$LOCALAPPDATA\${APP}\update"
   RMDir "$LOCALAPPDATA\${APP}"
   DeleteRegKey HKCU "${UNINST}"
 SectionEnd
