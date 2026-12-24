@@ -6,6 +6,8 @@ Control PurePlay from your phone: mulligan, aim, club, tee position, flyover, he
 
 ## [⬇ Download Golf Remote for Windows](https://github.com/stevenrasbach/golf_remote/releases/latest/download/Golf-Remote-Setup.exe)
 
+![Total downloads](https://img.shields.io/github/downloads/stevenrasbach/golf_remote/total?label=downloads&color=2e7d32)
+
 Never used GitHub? No problem. It's just the website where this program is kept. You don't need an account, and you can ignore the list of files at the top of this page.
 
 ## How to install it, step by step
