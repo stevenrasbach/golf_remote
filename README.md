@@ -4,18 +4,60 @@ Control PurePlay from your phone: mulligan, aim, club, tee position, flyover, he
 
 <img src="screenshot.png" width="300" alt="Golf Remote on a phone: a Mulligan button, aim arrows on a putting green, and picture buttons for each view">
 
-## Install
+## [⬇ Download Golf Remote for Windows](https://github.com/stevenrasbach/golf_remote/releases/latest/download/Golf-Remote-Setup.exe)
 
-1. On the PC that runs PurePlay, download **Golf-Remote-Setup.exe** from the [latest release](../../releases/latest) and run it.
-2. If you see "Windows protected your PC", click **More info**, then **Run anyway**. The warning appears because the installer isn't signed.
-3. If Windows Firewall asks, allow **private networks** so your phone can connect.
-4. Scan the QR code with your phone, on the same Wi-Fi. There's no phone app to install. If PurePlay is in full screen, you may need to press **Alt+Tab** to see the QR code window.
+Never used GitHub? No problem. It's just the website where this program is kept. You don't need an account, and you can ignore the list of files at the top of this page.
+
+## How to install it, step by step
+
+**You need:** the Windows PC that runs PurePlay, your phone, and both on the same Wi-Fi or home network. There's nothing to install on your phone.
+
+### Part 1: Put it on your golf PC
+
+Do these steps on the PC that runs PurePlay, not on your phone.
+
+1. **Download it.** Click the big **Download Golf Remote for Windows** link above. A file called `Golf-Remote-Setup.exe` goes into your **Downloads** folder.
+   - If your browser says the file isn't commonly downloaded, choose **Keep**. In Edge, you may need to click the **...** next to the file first, then **Keep**, then **Keep anyway**.
+2. **Open it.** Go to your **Downloads** folder and double-click `Golf-Remote-Setup.exe`.
+3. **Get past the blue warning, if you see one.** Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**. Windows shows this for small, free programs that haven't paid for a publisher certificate. Only do this if you downloaded the file from this page.
+4. **Install it.** Click **Install**. When it's done, leave **Open Golf Remote now** ticked and click **Finish**. Tick **Add a desktop shortcut** too if you want an icon on your desktop.
+5. **Let your phone in.** If Windows asks about the firewall or network access, click **Allow**. If there are boxes to tick, tick **Private networks**. Without this, your phone can't connect.
+
+A page with a square QR code now opens on your PC. It looks like this:
 
 <img src="connect.jpg" width="600" alt="The Golf Remote page on a simulator screen, showing a QR code, an address to type and a 4-digit code">
 
-*Example only: your screen will show your own QR code, address and 4-digit code.*
+*This picture is only an example. Scan the code on your own screen, not this one.*
 
-On an iPhone, use Share, then **Add to Home Screen** to run it full screen.
+**Don't see it?** If PurePlay is in full screen, it may be hiding the page. Hold **Alt** and press **Tab** until you get to the Golf Remote window.
+
+### Part 2: Connect your phone
+
+1. Make sure your phone is on **Wi-Fi**, on the same network as the PC.
+2. Open your phone's **Camera** and point it at the QR code on your PC screen.
+3. Tap the link that pops up. The golf buttons appear on your phone.
+
+**Camera not working?** Open Safari or Chrome on your phone, type the address shown next to the QR code, then enter the 4-digit code.
+
+### Part 3: Play
+
+1. Start PurePlay and begin a round.
+2. Tap a button on your phone. That's it!
+
+### Next time
+
+Open **Golf Remote** on your PC from the Start menu or desktop shortcut, then open the same page on your phone.
+
+To keep it handy on your phone like an app:
+
+- **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** in Chrome, tap the **three dots**, then **Add to Home screen**.
+
+If the saved page stops working one day, scan the QR code again.
+
+### To remove it
+
+On your PC, open **Settings**, then **Apps**, then **Installed apps** (**Apps & features** on Windows 10). Find **Golf Remote** and choose **Uninstall**.
 
 ## Use
 
@@ -28,17 +70,17 @@ On an iPhone, use Share, then **Add to Home Screen** to run it full screen.
 
 | Problem | Try this |
 | --- | --- |
-| Phone can't load the page | Check that both are on the same Wi-Fi (not a guest network) and that Golf Remote is allowed through Windows Firewall on private networks. |
+| Phone can't load the page | Check that Golf Remote is open on the PC, and that your phone is on the same Wi-Fi (not a guest network, and not using mobile data). Then check the firewall: in the Start menu, search for **Allow an app through Windows Firewall** and make sure **Golf Remote** is ticked for **Private**. |
 | Can't see the QR code | If PurePlay is in full screen, press **Alt+Tab** to switch to the Golf Remote window. |
 | "PurePlay window not found" | Start PurePlay first. |
-| Phone says "sent" but nothing happens | If PurePlay runs as administrator, run Golf Remote as administrator too. |
+| Phone says "sent" but nothing happens | PurePlay may be running as administrator. If so, stop Golf Remote, then right-click its icon and choose **Run as administrator**. |
 | One button does the wrong thing | PurePlay's shortcuts may have changed. Press Tab in PurePlay to see the current ones, then edit the `BUTTONS` list in `golf_remote.py`. |
 
 ## Privacy
 
 Golf Remote works only on your own network and sends nothing to the internet. Each installation makes its own private phone link, so don't share your QR code.
 
-## Run or build from source
+## For programmers: run or build from source
 
 It's one Python file with no dependencies (Python 3.8 or later, Windows):
 
