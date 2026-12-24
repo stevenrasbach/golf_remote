@@ -1,4 +1,4 @@
-# Golf Remote
+# Pureplay Golf Remote
 
 Control PurePlay from your phone: mulligan, aim, club, tee position, flyover, heat map, scorecard and more. No walking back to the keyboard.
 
