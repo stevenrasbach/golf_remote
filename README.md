@@ -4,9 +4,9 @@ Control PurePlay from your phone: mulligan, aim, club, tee position, flyover, he
 
 <img src="screenshot.png" width="300" alt="Pureplay Golf Remote on a phone: a Mulligan button, aim arrows on a putting green, and picture buttons for each view">
 
-## [⬇ Download Pureplay Golf Remote for Windows](https://github.com/stevenrasbach/golf_remote/releases/latest/download/Golf-Remote-Setup.exe)
+## [⬇ Download Pureplay Golf Remote for Windows](https://github.com/stevenrasbach/Pureplay-Golf-Remote/releases/latest/download/Golf-Remote-Setup.exe)
 
-![Total downloads](https://img.shields.io/github/downloads/stevenrasbach/golf_remote/total?label=downloads&color=2e7d32)
+![Total downloads](https://img.shields.io/github/downloads/stevenrasbach/Pureplay-Golf-Remote/total?label=downloads&color=2e7d32)
 
 Never used GitHub? No problem. It's just the website where this program is kept. You don't need an account, and you can ignore the list of files at the top of this page.
 

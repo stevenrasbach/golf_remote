@@ -514,9 +514,11 @@ def check_code(code):
 
 
 # ---- Updates: GitHub is contacted only when someone clicks the button ----
-RELEASE_API = "https://api.github.com/repos/stevenrasbach/golf_remote/releases/latest"
-RELEASE_PAGE = "https://github.com/stevenrasbach/golf_remote/releases/latest"
-DOWNLOADS = "https://github.com/stevenrasbach/golf_remote/releases/download/"
+# The repository is asked for by its permanent number, so renaming it is safe.
+RELEASE_API = "https://api.github.com/repositories/1509392523/releases/latest"
+RELEASE_PAGE = "https://github.com/stevenrasbach/Pureplay-Golf-Remote/releases/latest"
+DOWNLOADS = re.compile(
+    r"https://github\.com/stevenrasbach/[\w.-]+/releases/download/[\w.-]+/[\w.-]+")
 INSTALLER = "Golf-Remote-Setup.exe"
 UPDATE_LOCK = threading.Lock()
 latest = {}  # what the last check found
@@ -610,7 +612,7 @@ def check_for_update():
         for asset in info.get("assets") or []:
             digest = re.fullmatch(r"sha256:([0-9a-f]{64})", asset.get("digest") or "")
             if (asset.get("name") == INSTALLER and digest
-                    and str(asset.get("browser_download_url")).startswith(DOWNLOADS)):
+                    and DOWNLOADS.fullmatch(str(asset.get("browser_download_url")))):
                 latest.update(url=asset["browser_download_url"], sha256=digest[1])
         newer = number > version_number(VERSION)
         latest["newer"] = newer
