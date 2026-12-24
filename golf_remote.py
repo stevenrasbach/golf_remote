@@ -1,4 +1,4 @@
-"""Pureplay Golf Remote: control PurePlay from your phone.
+"""Golf Remote: control PurePlay from your phone.
 
 Start it on the Windows sim PC:  py golf_remote.py   (or double-click the file)
 It runs in the background and opens a page with a QR code. Scan that with your
@@ -156,8 +156,7 @@ def find_game():
             title = ctypes.create_unicode_buffer(512)
             user32.GetWindowTextW(hwnd, title, 512)
             program = program_name(hwnd) if title.value else ""
-            names = (title.value + "|" + program).lower().replace(" ", "")
-            if (WINDOW_MATCH in names.replace("pureplaygolfremote", "")  # not our own page
+            if (WINDOW_MATCH in (title.value + "|" + program).lower().replace(" ", "")
                     and program not in IGNORE_PROGRAMS):
                 found.append(hwnd)
         return True
@@ -226,7 +225,7 @@ ICON_LINKS = """<meta charset="utf-8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
-<title>Pureplay Golf Remote</title>"""
+<title>Golf Remote</title>"""
 
 PAGE = r"""<!doctype html><html lang="en"><head>__HEAD__<style>__STYLE__
 body{padding:max(8px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));overflow-x:hidden;
@@ -314,7 +313,7 @@ main{width:100%;max-width:330px;border-radius:28px;padding:26px 20px 28px}
 img{border-radius:22px;box-shadow:0 8px 20px rgba(0,0,0,.45)}h1{font-size:27px;margin:16px 0 6px}p{color:var(--soft);margin:0 0 20px;min-height:36px}
 input{width:200px;height:68px;border:0;border-radius:16px;background:#fff9ea;color:#12301f;text-align:center;
 font:700 34px "Avenir Next",system-ui;letter-spacing:.3em;padding-left:.3em}
-</style></head><body><main class="glass"><img src="/icon.png" width="92" height="92" alt=""><h1>Pureplay Golf Remote</h1>
+</style></head><body><main class="glass"><img src="/icon.png" width="92" height="92" alt=""><h1>Golf Remote</h1>
 <p id="m" role="status">Enter the 4-digit code from the sim PC</p>
 <input id="c" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4-digit code" autofocus></main>
 <script>
@@ -332,13 +331,13 @@ main{display:flex;flex-wrap:wrap;gap:4vw;align-items:center;justify-content:cent
 h1{font-size:44px;margin:0 0 26px;line-height:1.1}p{font-size:21px;color:var(--soft);margin:0 0 6px}
 b{display:block;font-size:34px;margin-bottom:24px}b:last-child{margin:0;color:var(--brass);font-size:52px;letter-spacing:.12em}
 #tools{position:fixed;right:28px;bottom:28px;display:flex;gap:12px}#tools button{padding:14px 24px}
-#update{position:fixed;left:28px;bottom:28px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 370px);padding:6px 20px;border-radius:15px;line-height:1.35;min-height:52px}
+#update{position:fixed;left:28px;bottom:28px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 300px);padding:6px 20px;border-radius:15px;line-height:1.35;min-height:52px}
 #update button{padding:11px 18px;margin-right:-12px;background:rgba(255,249,234,.14);white-space:nowrap}#update button:disabled{opacity:.6}#update a{color:var(--brass)}#update [hidden],#tools[hidden]{display:none}
 #off{font-size:30px;padding:30px 20px;line-height:1.4}
 </style></head><body><main class="glass"><div class="qr">__QR__</div><div><h1>Scan to connect<br>your phone</h1>
 <p>Or type this address</p><b>__ADDR__</b><p>and enter this code</p><b>__CODE__</b></div></main>
 <div id="update" class="glass"><span id="note" role="status">Version __VERSION__</span><button id="check">Check for updates</button></div>
-<div id="tools"><button id="stop" class="glass">Stop Pureplay Golf Remote</button></div><script>
+<div id="tools"><button id="stop" class="glass">Stop Golf Remote</button></div><script>
 const note=document.getElementById("note"),check=document.getElementById("check");let found=null;
 const ask=async path=>{const r=await fetch(path,{method:"POST",headers:{"X-Key":"__KEY__"},body:"{}"});return r.json()};
 const say=(text,url,label)=>{note.textContent=text;if(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=label;note.append(" ",a)}};
@@ -349,15 +348,15 @@ else if(!j.newer){say("You have the latest version, __VERSION__.")}
 else{say("Version "+j.version+" is available.",j.page,"What's new");if(j.can_install){found=j;check.textContent="Update now"}else check.hidden=true}}
 else{note.textContent="Downloading version "+found.version+"…";j=await ask("/update/install");
 if(!j.ok){say(j.error,found.page,"Download page");found=null;check.textContent="Try again"}
-else{check.hidden=true;document.getElementById("tools").hidden=true;note.textContent="Installing version "+found.version+". Pureplay Golf Remote will be back in a moment.";
+else{check.hidden=true;document.getElementById("tools").hidden=true;note.textContent="Installing version "+found.version+". Golf Remote will be back in a moment.";
 const end=Date.now()+90000;while(Date.now()<end){await new Promise(r=>setTimeout(r,1000));
 try{const t=await(await fetch("/connect",{cache:"no-store"})).text();if(t.includes("Version "+found.version+"<"))return location.reload()}catch(e){}}
-say("The update is taking longer than expected. Try opening Pureplay Golf Remote again.",found.page,"Download page")}}
-}catch(e){note.textContent="Pureplay Golf Remote isn't answering. Open it again, then refresh this page."}check.disabled=false};
+say("The update is taking longer than expected. Try opening Golf Remote again.",found.page,"Download page")}}
+}catch(e){note.textContent="Golf Remote isn't answering. Open it again, then refresh this page."}check.disabled=false};
 document.getElementById("stop").onclick=async e=>{e.target.disabled=true;
 try{const r=await fetch("/quit",{method:"POST",headers:{"X-Key":"__KEY__"},body:"{}"});if(!r.ok)throw 0;document.getElementById("tools").remove();document.getElementById("update").remove();
 window.close();setTimeout(()=>{ // still here: this browser won't let a page close its own tab
-document.querySelector("main").innerHTML='<div id="off">Pureplay Golf Remote is stopped.<br>You can close this tab.</div>'},300)}
+document.querySelector("main").innerHTML='<div id="off">Golf Remote is stopped.<br>You can close this tab.</div>'},300)}
 catch(x){e.target.disabled=false;e.target.textContent="Couldn't stop. Refresh this page."}}
 </script></body></html>"""
 
@@ -7694,7 +7693,7 @@ def open_page():
 
 def fail(message):
     if APP and sys.platform == "win32":
-        ctypes.windll.user32.MessageBoxW(None, message, "Pureplay Golf Remote", 0x30)
+        ctypes.windll.user32.MessageBoxW(None, message, "Golf Remote", 0x30)
         sys.exit(1)
     print("\n" + message)
     if sys.stdin and sys.stdin.isatty():
@@ -7732,7 +7731,7 @@ def main():
         else:
             if quit_only:
                 sys.exit(1)
-            fail("An older Pureplay Golf Remote is still running.\n"
+            fail("An older Golf Remote is still running.\n"
                  "Close it, then start this again.")
     if quit_only:
         return
@@ -7744,8 +7743,8 @@ def main():
             threading.Thread(target=open_page, daemon=True).start()
         return serve()
     if not start_background():
-        fail("Pureplay Golf Remote didn't start. Run it with --console to see why.")
-    print(f"Pureplay Golf Remote is running in the background.\nQR code and Stop button: {PAGE_URL}")
+        fail("Golf Remote didn't start. Run it with --console to see why.")
+    print(f"Golf Remote is running in the background.\nQR code and Stop button: {PAGE_URL}")
     if show:
         webbrowser.open(PAGE_URL)
 
