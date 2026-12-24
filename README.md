@@ -86,7 +86,7 @@ On your PC, open **Settings**, then **Apps**, then **Installed apps** (**Apps & 
 
 ## Privacy
 
-Golf Remote works on your own network. It uses the internet only when you click **Check for updates**, and then only to contact GitHub, where this program is kept. Each installation makes its own private phone link, so don't share your QR code.
+Golf Remote works on your own network. It uses the internet only when you click **Check for updates**, and then only to contact GitHub, where this program is kept.
 
 ## For programmers: run or build from source
 
